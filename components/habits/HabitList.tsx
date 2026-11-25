@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Habit, RealmType, TimeOfDay } from '@/lib/types';
 import { REALM_DEFINITIONS } from '@/lib/realm-config';
 import { HabitCard } from './HabitCard';
 import { Plus, Search, CheckCircle2, Bot, Target } from 'lucide-react';
 import { soundManager } from '@/lib/sound';
+
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 interface HabitListProps {
   habits: Habit[];
@@ -29,18 +31,29 @@ export const HabitList: React.FC<HabitListProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTimeOfDay, setSelectedTimeOfDay] = useState<TimeOfDay | 'All'>('All');
   const [filterRealmOnly, setFilterRealmOnly] = useState(false);
+  const [todayKey, setTodayKey] = useState<(typeof DAY_KEYS)[number] | null>(null);
+
+  useEffect(() => {
+    setTodayKey(DAY_KEYS[new Date().getDay()]);
+  }, []);
 
   const meta = REALM_DEFINITIONS[activeRealm];
+  const todayHabits = todayKey
+    ? habits.filter((habit) => !Array.isArray(habit.scheduledDays) || habit.scheduledDays.includes(todayKey))
+    : habits;
+  const otherDayHabits = todayKey
+    ? habits.filter((habit) => Array.isArray(habit.scheduledDays) && !habit.scheduledDays.includes(todayKey))
+    : [];
 
-  const realmHabits = habits.filter((h) => h.targetRealm === activeRealm || h.targetRealm === 'all');
+  const realmHabits = todayHabits.filter((h) => h.targetRealm === activeRealm || h.targetRealm === 'all');
   const realmCompletedCount = realmHabits.filter((h) => h.completedToday).length;
 
-  const completedCount = habits.filter((h) => h.completedToday).length;
-  const totalCount = habits.length;
+  const completedCount = todayHabits.filter((h) => h.completedToday).length;
+  const totalCount = todayHabits.length;
   const completionPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-  // Filter habits
-  const filteredHabits = habits.filter((habit) => {
+  // Keep search and realm/time filters consistent between today's and other-day goals.
+  const matchesFilters = (habit: Habit) => {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchTitle = habit.title.toLowerCase().includes(q);
@@ -57,7 +70,10 @@ export const HabitList: React.FC<HabitListProps> = ({
     }
 
     return true;
-  });
+  };
+
+  const filteredHabits = todayHabits.filter(matchesFilters);
+  const filteredOtherDayHabits = otherDayHabits.filter(matchesFilters);
 
   const activeHabits = filteredHabits.filter((h) => !h.completedToday);
   const completedHabits = filteredHabits.filter((h) => h.completedToday);
@@ -178,7 +194,9 @@ export const HabitList: React.FC<HabitListProps> = ({
       {filteredHabits.length === 0 ? (
         <div className="p-8 rounded-lg studio-panel text-center space-y-2">
           <p className="text-xs text-[#71717a]">
-            No goals match your active filters.
+            {todayHabits.length === 0
+              ? 'No habits are scheduled for today. Take a rest or check goals for other days below.'
+              : 'No goals match your active filters.'}
           </p>
           <button
             type="button"
@@ -231,6 +249,25 @@ export const HabitList: React.FC<HabitListProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {filteredOtherDayHabits.length > 0 && (
+        <details className="rounded-md studio-panel">
+          <summary className="cursor-pointer px-3 py-2.5 text-xs font-semibold text-[#b9bba5]">
+            Goals for other days ({filteredOtherDayHabits.length})
+          </summary>
+          <div className="space-y-1.5 border-t border-[#354033] p-2">
+            {filteredOtherDayHabits.map((habit) => (
+              <HabitCard
+                key={habit.id}
+                habit={habit}
+                onToggleComplete={onToggleComplete}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ))}
+          </div>
+        </details>
       )}
     </div>
   );
