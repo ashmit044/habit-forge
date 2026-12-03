@@ -338,19 +338,31 @@ export class StorageManager {
   }
 
   public getActivityLogs(): DailyActivityLog[] {
-    if (!this.isClient) {
-      return this.generateMockActivityLogs();
-    }
+    if (!this.isClient) return [];
     try {
       const data = localStorage.getItem(STORAGE_KEY_LOGS);
-      if (!data) {
-        const mock = this.generateMockActivityLogs();
-        localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(mock));
-        return mock;
-      }
-      return JSON.parse(data);
+      if (!data) return [];
+
+      const logs: unknown = JSON.parse(data);
+      return Array.isArray(logs)
+        ? logs.filter((log): log is DailyActivityLog =>
+            log !== null &&
+            typeof log === 'object' &&
+            'date' in log &&
+            typeof log.date === 'string' &&
+            'count' in log &&
+            typeof log.count === 'number' &&
+            Number.isFinite(log.count) &&
+            'xpGained' in log &&
+            typeof log.xpGained === 'number' &&
+            Number.isFinite(log.xpGained) &&
+            'level' in log &&
+            typeof log.level === 'number' &&
+            Number.isFinite(log.level)
+          )
+        : [];
     } catch {
-      return this.generateMockActivityLogs();
+      return [];
     }
   }
 
@@ -377,24 +389,6 @@ export class StorageManager {
     } catch (e) {
       console.error('Failed to log activity:', e);
     }
-  }
-
-  private generateMockActivityLogs(): DailyActivityLog[] {
-    const logs: DailyActivityLog[] = [];
-    const now = new Date();
-    for (let i = 45; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      const dateStr = toLocalDateKey(d);
-      const count = Math.random() > 0.25 ? Math.floor(Math.random() * 5) + 1 : 0;
-      logs.push({
-        date: dateStr,
-        count,
-        xpGained: count * 25,
-        level: count === 0 ? 0 : Math.min(4, Math.ceil(count / 1.5)),
-      });
-    }
-    return logs;
   }
 
   public exportBackup(): string {
