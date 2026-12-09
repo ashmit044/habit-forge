@@ -52,7 +52,8 @@
 - **Rewards Shop**: Spend earned gold on Streak Shields, Elixirs of Hyper-Focus, and Realm Catalysts.
 
 ### 📊 6. Consistency Analytics & Heatmaps
-- **GitHub-Style Activity Heatmap**: Visualizes 45-day momentum, intensity tiers, and total habits conquered.
+- **GitHub-Style Activity Heatmap**: Visualizes the last 42 days of momentum, intensity tiers, and total habits conquered.
+- **Weekly Momentum Report**: Compare completions, active days, and XP with the prior week, see the strongest day, and inspect a daily trend chart.
 - **Data Portability**: Instant 1-click JSON backup export and restore engine.
 
 ### 🔊 7. Procedural Web Audio Sound Synthesizer

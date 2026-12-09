@@ -17,6 +17,7 @@ import { TechTreeModal } from '@/components/progression/TechTreeModal';
 import { RewardsShop } from '@/components/progression/RewardsShop';
 import { LevelUpModal } from '@/components/progression/LevelUpModal';
 import { ActivityHeatmap } from '@/components/analytics/ActivityHeatmap';
+import { WeeklyReport } from '@/components/analytics/WeeklyReport';
 import { StatsOverview } from '@/components/analytics/StatsOverview';
 import { AICoachDrawer } from '@/components/ai/AICoachDrawer';
 import { soundManager } from '@/lib/sound';
@@ -521,6 +522,8 @@ export default function Home() {
               totalCompletions={user.totalHabitsCompleted}
               currentStreak={user.longestStreakEver}
             />
+
+            <WeeklyReport logs={storage.getActivityLogs()} />
 
             {/* Comprehensive Stats Overview */}
             <StatsOverview user={user} realms={realms} />
